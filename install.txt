@@ -1,0 +1,59 @@
+Instrucțiuni de Instalare - DamisSoft
+
+Acest document conține instrucțiunile pas cu pas pentru instalarea și configurarea sistemului de management al fișelor de lucru DamisSoft.
+
+Cerințe de sistem:
+- PHP 7.4 sau mai nou
+- MySQL 5.7 sau mai nou
+- Server web (Apache, Nginx, etc.)
+
+Pași de instalare:
+
+1. Configurarea bazei de date:
+   - Creați o bază de date numită "damisoft" în MySQL
+   - Utilizator: root
+   - Parolă: (fără parolă)
+   - Port: 3306
+   - Importați fișierul database.sql și database_continued.sql în baza de date pentru a crea structura necesară
+
+2. Configurarea aplicației:
+   - Copiați toate fișierele în directorul web al serverului (de exemplu, htdocs pentru XAMPP)
+   - Asigurați-vă că directorul are permisiuni de scriere pentru a permite încărcarea imaginilor
+
+3. Crearea directoarelor pentru încărcări:
+   - Creați următoarele directoare în rădăcina aplicației (dacă nu există deja):
+     - uploads/
+     - uploads/profiles/
+     - uploads/worksheets/
+   - Asigurați-vă că aceste directoare au permisiuni de scriere (chmod 755 sau 777)
+
+4. Configurarea conexiunii la baza de date:
+   - Verificați fișierul includes/db_connect.php și asigurați-vă că parametrii de conexiune sunt corecți pentru mediul dvs.
+
+5. Crearea directorului pentru imagini:
+   - Creați directorul images/ în rădăcina aplicației
+   - Adăugați o imagine logo.png în acest director pentru logo-ul aplicației
+   - Adăugați o imagine default-profile.png pentru profilurile utilizatorilor
+
+6. Accesarea aplicației:
+   - Deschideți un browser web și navigați la adresa unde ați instalat aplicația (ex: http://localhost/damisoft/)
+   - Autentificați-vă folosind credențialele implicite:
+     - Utilizator: admin
+     - Parolă: admin123
+
+7. După prima autentificare:
+   - Schimbați parola administratorului din secțiunea Profil
+   - Creați utilizatori noi cu rolurile corespunzătoare
+   - Adăugați clienți, materiale și începeți să creați fișe de lucru
+
+Note importante:
+- Asigurați-vă că PHP are extensiile necesare activate: mysqli, gd, fileinfo
+- Pentru un mediu de producție, este recomandat să configurați un utilizator MySQL dedicat cu parolă
+- Faceți backup regulat la baza de date pentru a preveni pierderea datelor
+
+Structura rolurilor:
+- Administrator: acces complet la toate funcționalitățile
+- Utilizator: poate adăuga și edita fișe de lucru, clienți și materiale, dar nu poate șterge
+- Operator: poate vizualiza și finaliza doar fișele de lucru atribuite lui
+
+Pentru asistență suplimentară, contactați echipa de suport Damis Media.
