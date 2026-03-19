@@ -19,6 +19,45 @@ include 'includes/db_connect.php';
 
 $user_id = $_SESSION['user_id'];
 
+// Process manual client addition
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add_client') {
+    $client_type = $_POST['client_type'];
+    $phone = $_POST['phone'];
+    $email = isset($_POST['email']) ? $_POST['email'] : '';
+    $address = $_POST['address'];
+    $new_client_id = null;
+
+    if ($client_type === 'individual') {
+        $first_name = $_POST['first_name'];
+        $last_name = $_POST['last_name'];
+        $full_name = $first_name . ' ' . $last_name;
+
+        $stmt = $conn->prepare("INSERT INTO clients (type, name, first_name, last_name, phone, email, address) VALUES (?, ?, ?, ?, ?, ?, ?)");
+        $stmt->bind_param("sssssss", $client_type, $full_name, $first_name, $last_name, $phone, $email, $address);
+    } else {
+        $name = $_POST['name'];
+        $representative = $_POST['representative'];
+        $cui = $_POST['cui'];
+
+        $stmt = $conn->prepare("INSERT INTO clients (type, name, representative, phone, email, cui, address) VALUES (?, ?, ?, ?, ?, ?, ?)");
+        $stmt->bind_param("sssssss", $client_type, $name, $representative, $phone, $email, $cui, $address);
+    }
+
+    if ($stmt->execute()) {
+        $new_client_id = $conn->insert_id;
+        $new_client_name = ($client_type === 'individual') ? $full_name : $name;
+
+        // Log activity
+        $action_log = "a adăugat un client nou: " . $new_client_name;
+        $stmt_log = $conn->prepare("INSERT INTO activity_log (user_id, action) VALUES (?, ?)");
+        $stmt_log->bind_param("is", $user_id, $action_log);
+        $stmt_log->execute();
+
+        header("Location: add_worksheet.php?new_client_id=" . $new_client_id);
+        exit();
+    }
+}
+
 // Process form submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   // Begin transaction
@@ -274,12 +313,20 @@ $users = $result->fetch_all(MYSQLI_ASSOC);
                       <form method="POST" action="" enctype="multipart/form-data">
                           <div class="form-group">
                               <label for="client_id">Client:</label>
-                              <select id="client_id" name="client_id" required>
-                                  <option value="">Selectează client</option>
-                                  <?php foreach ($clients as $client): ?>
-                                      <option value="<?php echo $client['id']; ?>"><?php echo $client['name']; ?></option>
-                                  <?php endforeach; ?>
-                              </select>
+                              <div style="display:flex; gap:10px; align-items:center;">
+                                  <select id="client_id" name="client_id" required style="flex:1;">
+                                      <option value="">Selectează client</option>
+                                      <?php foreach ($clients as $client): ?>
+                                          <option value="<?php echo $client['id']; ?>"
+                                              <?php if (isset($_GET['new_client_id']) && $_GET['new_client_id'] == $client['id']) echo 'selected'; ?>>
+                                              <?php echo $client['name']; ?>
+                                          </option>
+                                      <?php endforeach; ?>
+                                  </select>
+                                  <button type="button" class="btn btn-secondary" id="addClientManualBtn">
+                                      <i class="fas fa-user-plus"></i> Adaugă client manual
+                                  </button>
+                              </div>
                           </div>
                           
                           <div class="form-group">
@@ -380,6 +427,134 @@ $users = $result->fetch_all(MYSQLI_ASSOC);
   </div>
 
   <script src="js/script.js"></script>
+
+  <!-- Modal pentru adăugare client manual -->
+  <div class="modal" id="addClientModal">
+      <div class="modal-content">
+          <div class="modal-header">
+              <h2>Adaugă Client Nou</h2>
+              <span class="close" id="closeAddClientModal">&times;</span>
+          </div>
+          <div class="modal-body">
+              <form method="POST" action="">
+                  <input type="hidden" name="action" value="add_client">
+
+                  <div class="form-group">
+                      <label>Tip Client:</label>
+                      <div class="radio-group">
+                          <label>
+                              <input type="radio" name="client_type" value="individual" checked> Persoană Fizică
+                          </label>
+                          <label>
+                              <input type="radio" name="client_type" value="company"> Persoană Juridică
+                          </label>
+                      </div>
+                  </div>
+
+                  <div id="individualFields">
+                      <div class="form-row">
+                          <div class="form-group">
+                              <label for="modal_first_name">Prenume:</label>
+                              <input type="text" id="modal_first_name" name="first_name" required>
+                          </div>
+                          <div class="form-group">
+                              <label for="modal_last_name">Nume:</label>
+                              <input type="text" id="modal_last_name" name="last_name" required>
+                          </div>
+                      </div>
+                  </div>
+
+                  <div id="companyFields" style="display: none;">
+                      <div class="form-group">
+                          <label for="modal_name">Nume Firmă:</label>
+                          <input type="text" id="modal_name" name="name">
+                      </div>
+                      <div class="form-group">
+                          <label for="modal_representative">Nume Reprezentant:</label>
+                          <input type="text" id="modal_representative" name="representative">
+                      </div>
+                      <div class="form-group">
+                          <label for="modal_cui">CUI:</label>
+                          <input type="text" id="modal_cui" name="cui">
+                      </div>
+                  </div>
+
+                  <div class="form-group">
+                      <label for="modal_phone">Telefon:</label>
+                      <input type="text" id="modal_phone" name="phone" required>
+                  </div>
+
+                  <div class="form-group">
+                      <label for="modal_email">Email:</label>
+                      <input type="email" id="modal_email" name="email">
+                  </div>
+
+                  <div class="form-group">
+                      <label for="modal_address">Adresa:</label>
+                      <textarea id="modal_address" name="address" rows="3" required></textarea>
+                  </div>
+
+                  <div class="form-actions">
+                      <button type="button" class="btn btn-secondary" id="cancelAddClientBtn">Anulează</button>
+                      <button type="submit" class="btn btn-primary">Salvează</button>
+                  </div>
+              </form>
+          </div>
+      </div>
+  </div>
+
+  <script>
+      // Modal pentru adăugare client manual
+      const addClientModal = document.getElementById('addClientModal');
+      const addClientManualBtn = document.getElementById('addClientManualBtn');
+      const closeAddClientModal = document.getElementById('closeAddClientModal');
+      const cancelAddClientBtn = document.getElementById('cancelAddClientBtn');
+
+      addClientManualBtn.addEventListener('click', () => {
+          addClientModal.style.display = 'block';
+      });
+
+      closeAddClientModal.addEventListener('click', () => {
+          addClientModal.style.display = 'none';
+      });
+
+      cancelAddClientBtn.addEventListener('click', () => {
+          addClientModal.style.display = 'none';
+      });
+
+      window.addEventListener('click', (event) => {
+          if (event.target === addClientModal) {
+              addClientModal.style.display = 'none';
+          }
+      });
+
+      // Toggle câmpuri tip client în modal
+      const clientTypeRadios = document.querySelectorAll('#addClientModal input[name="client_type"]');
+      const individualFields = document.getElementById('individualFields');
+      const companyFields = document.getElementById('companyFields');
+
+      clientTypeRadios.forEach(radio => {
+          radio.addEventListener('change', () => {
+              if (radio.value === 'individual') {
+                  individualFields.style.display = 'block';
+                  companyFields.style.display = 'none';
+                  document.getElementById('modal_first_name').setAttribute('required', '');
+                  document.getElementById('modal_last_name').setAttribute('required', '');
+                  document.getElementById('modal_name').removeAttribute('required');
+                  document.getElementById('modal_representative').removeAttribute('required');
+                  document.getElementById('modal_cui').removeAttribute('required');
+              } else {
+                  individualFields.style.display = 'none';
+                  companyFields.style.display = 'block';
+                  document.getElementById('modal_first_name').removeAttribute('required');
+                  document.getElementById('modal_last_name').removeAttribute('required');
+                  document.getElementById('modal_name').setAttribute('required', '');
+                  document.getElementById('modal_representative').setAttribute('required', '');
+                  document.getElementById('modal_cui').setAttribute('required', '');
+              }
+          });
+      });
+  </script>
   <script>
       // Add product field
       let productCount = 1;
