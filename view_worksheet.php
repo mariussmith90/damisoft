@@ -684,12 +684,12 @@ include 'includes/sidebar.php';
                         <tbody>
                             <?php 
                             // Get materials used for each product
-                            $stmt = $conn->prepare("SELECT wm.*, wp.name as product_name, m.name as material_name, m.unit as material_unit 
-                                                  FROM worksheet_materials wm 
-                                                  JOIN worksheet_products wp ON wm.product_id = wp.id 
-                                                  LEFT JOIN materials m ON wm.material_id = m.id 
-                                                  WHERE wm.worksheet_id = ?
-                                                  ORDER BY wp.name, wm.id");
+                            $stmt = $conn->prepare("SELECT wm.*, wp.name as product_name, m.name as db_material_name, m.unit as db_material_unit
+                            FROM worksheet_materials wm
+                            JOIN worksheet_products wp ON wm.product_id = wp.id
+                            LEFT JOIN materials m ON wm.material_id = m.id
+                            WHERE wm.worksheet_id = ?
+                            ORDER BY wp.name, wm.id");
                             $stmt->bind_param("i", $worksheet_id);
                             $stmt->execute();
                             $result = $stmt->get_result();
@@ -699,8 +699,8 @@ include 'includes/sidebar.php';
                             <?php 
                             if (count($materials) > 0):
                                 foreach ($materials as $material): 
-                                    $material_name = $material['is_custom'] ? $material['material_name'] : $material['material_name'];
-                                    $material_unit = $material['is_custom'] ? $material['unit'] : $material['material_unit'];
+                                    $material_name = $material['is_custom'] ? $material['material_name'] : $material['db_material_name'];
+                                    $material_unit = $material['is_custom'] ? $material['unit'] : $material['db_material_unit'];
                             ?>
                             <tr>
                                 <td data-label="Produs"><?php echo $material['product_name']; ?></td>
