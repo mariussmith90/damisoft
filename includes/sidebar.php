@@ -32,6 +32,10 @@ if (!defined('APP_NAME')) {
                 <a href="materials.php"><i class="fas fa-box"></i> Materiale</a>
             </li>
             
+            <li class="<?php echo basename($_SERVER['PHP_SELF']) === 'products.php' ? 'active' : ''; ?>">
+                <a href="products.php"><i class="fas fa-cube"></i> Produse</a>
+            </li>
+            
             <?php if ($_SESSION['user_role'] === 'admin'): ?>
             <li class="<?php echo basename($_SERVER['PHP_SELF']) === 'users.php' ? 'active' : ''; ?>">
                 <a href="users.php"><i class="fas fa-user-cog"></i> Utilizatori</a>
